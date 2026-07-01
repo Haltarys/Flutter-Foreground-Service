@@ -70,8 +70,8 @@ class ForegroundService {
         channelName: 'Foreground Service Notification',
         channelDescription:
             'This notification appears when the foreground service is running.',
-        channelImportance: NotificationChannelImportance.DEFAULT,
-        priority: NotificationPriority.DEFAULT,
+        channelImportance: NotificationChannelImportance.HIGH,
+        priority: NotificationPriority.HIGH,
         onlyAlertOnce: false,
         visibility: NotificationVisibility.VISIBILITY_PUBLIC,
         showBadge: true,
