@@ -1,12 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_foreground_service/task_handler.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 // The callback function should always be a top-level function.
 @pragma('vm:entry-point')
 void startCallback() {
-  FlutterForegroundTask.setTaskHandler(MyTaskHandler());
+  FlutterForegroundTask.setTaskHandler(ForegroundServiceTaskHandler());
 }
 
 class ForegroundService {
@@ -70,10 +71,11 @@ class ForegroundService {
         channelName: 'Foreground Service Notification',
         channelDescription:
             'This notification appears when the foreground service is running.',
-        channelImportance: NotificationChannelImportance.HIGH,
-        priority: NotificationPriority.HIGH,
+        channelImportance: NotificationChannelImportance.MAX,
+        priority: NotificationPriority.MAX,
         onlyAlertOnce: false,
         visibility: NotificationVisibility.VISIBILITY_PUBLIC,
+        showWhen: true,
         showBadge: true,
       ),
       iosNotificationOptions: const IOSNotificationOptions(
@@ -131,54 +133,13 @@ class ForegroundService {
     refreshStatus();
     return result;
   }
-}
 
-class MyTaskHandler extends TaskHandler {
-  // Called when the task is started.
-  @override
-  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
-    print('onStart(starter: ${starter.name})');
-  }
+  static Future<ServiceRequestResult> updateService() async {
+    print('updating service...');
 
-  // Called based on the eventAction set in ForegroundTaskOptions.
-  @override
-  void onRepeatEvent(DateTime timestamp) {
-    print('onRepeatEvent: ${timestamp.toString()}');
+    ServiceRequestResult result = await FlutterForegroundTask.updateService();
 
-    // Send data to main isolate.
-    final Map<String, dynamic> data = {
-      "timestampMillis": timestamp.millisecondsSinceEpoch,
-    };
-    FlutterForegroundTask.sendDataToMain(data);
-  }
-
-  // Called when the task is destroyed.
-  @override
-  Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
-    print('onDestroy(isTimeout: $isTimeout)');
-  }
-
-  // Called when data is sent using `FlutterForegroundTask.sendDataToTask`.
-  @override
-  void onReceiveData(Object data) {
-    print('onReceiveData: $data');
-  }
-
-  // Called when the notification button is pressed.
-  @override
-  void onNotificationButtonPressed(String id) {
-    print('onNotificationButtonPressed: $id');
-  }
-
-  // Called when the notification itself is pressed.
-  @override
-  void onNotificationPressed() {
-    print('onNotificationPressed');
-  }
-
-  // Called when the notification itself is dismissed.
-  @override
-  void onNotificationDismissed() {
-    print('onNotificationDismissed');
+    refreshStatus();
+    return result;
   }
 }

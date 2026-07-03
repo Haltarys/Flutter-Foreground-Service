@@ -103,6 +103,12 @@ class _MyHomePageState extends State<MyHomePage> {
               },
               child: Text('Stop foreground service'),
             ),
+            ElevatedButton(
+              onPressed: () {
+                ForegroundService.updateService();
+              },
+              child: Text('Update foreground service'),
+            ),
           ],
         ),
       ),
