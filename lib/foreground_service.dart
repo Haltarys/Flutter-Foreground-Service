@@ -30,7 +30,7 @@ class ForegroundService {
     }
   }
 
-  static void requestPermissions() async {
+  static Future<void> requestPermissions() async {
     print('requesting permissions...');
 
     // Android 13+, you need to allow notification permission to display foreground service notification.

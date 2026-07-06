@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_foreground_service/bluetooth_service.dart';
 import 'package:flutter_foreground_service/foreground_service.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
@@ -44,10 +45,17 @@ class _MyHomePageState extends State<MyHomePage> {
     );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Request permissions and initialize the service.
-      ForegroundService.requestPermissions();
-      ForegroundService.initService();
+      _requestPermissions();
     });
+  }
+
+  void _requestPermissions() async {
+    // Request permissions and initialize the service.
+    await ForegroundService.requestPermissions();
+    ForegroundService.initService();
+
+    // Request Bluetooth permissions.
+    await BluetoothService.requestPermissions();
   }
 
   @override
