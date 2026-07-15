@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_foreground_service/task_handler.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // The callback function should always be a top-level function.
 @pragma('vm:entry-point')
@@ -11,6 +12,10 @@ void startCallback() {
 }
 
 class ForegroundService {
+  static const String END_TIME_MS = 'endTimeMs';
+
+  static final SharedPreferencesAsync prefs = SharedPreferencesAsync();
+
   static final ValueNotifier<bool> isServiceRunning = ValueNotifier(false);
 
   static Future<void> refreshStatus() async {
@@ -18,15 +23,18 @@ class ForegroundService {
   }
 
   static void onReceiveTaskData(Object data) {
-    if (data is Map<String, dynamic>) {
-      final dynamic timestampMillis = data["timestampMillis"];
-      if (timestampMillis != null) {
-        final DateTime timestamp = DateTime.fromMillisecondsSinceEpoch(
-          timestampMillis,
-          isUtc: true,
-        );
-        print('timestamp: ${timestamp.toString()}');
-      }
+    print('onReceiveData: $data');
+
+    if (data is! Map) return;
+
+    switch (data['action']) {
+      case 'addTime':
+        sendSignalToAddExtraTime();
+        break;
+
+      case 'stop':
+        stopService();
+        break;
     }
   }
 
@@ -57,8 +65,8 @@ class ForegroundService {
       // This utility requires the "android.permission.SCHEDULE_EXACT_ALARM" permission.
       // Using this permission may make app distribution difficult due to Google policy.
       // if (!await FlutterForegroundTask.canScheduleExactAlarms) {
-      //   // When you call this function, will be gone to the settings page.
-      //   // So you need to explain to the user why set it.
+      // When you call this function, will be gone to the settings page.
+      // So you need to explain to the user why set it.
       //   await FlutterForegroundTask.openAlarmsAndRemindersSettings();
       // }
     }
@@ -71,8 +79,8 @@ class ForegroundService {
         channelName: 'Foreground Service Notification',
         channelDescription:
             'This notification appears when the foreground service is running.',
-        channelImportance: NotificationChannelImportance.MAX,
-        priority: NotificationPriority.MAX,
+        channelImportance: NotificationChannelImportance.DEFAULT,
+        priority: NotificationPriority.DEFAULT,
         onlyAlertOnce: false,
         visibility: NotificationVisibility.VISIBILITY_PUBLIC,
         showWhen: true,
@@ -83,7 +91,7 @@ class ForegroundService {
         playSound: false,
       ),
       foregroundTaskOptions: ForegroundTaskOptions(
-        eventAction: ForegroundTaskEventAction.repeat(5000),
+        eventAction: ForegroundTaskEventAction.repeat(1000),
         autoRunOnBoot: true,
         autoRunOnMyPackageReplaced: true,
         allowWakeLock: true,
@@ -94,6 +102,10 @@ class ForegroundService {
 
   static Future<ServiceRequestResult> startService() async {
     ServiceRequestResult result;
+
+    const Duration runtime = Duration(seconds: 10);
+    final DateTime endTime = DateTime.now().add(runtime);
+    await prefs.setInt(END_TIME_MS, endTime.millisecondsSinceEpoch);
 
     if (await FlutterForegroundTask.isRunningService) {
       print('restarting service...');
@@ -111,10 +123,11 @@ class ForegroundService {
         // ],
         serviceId: 256,
         notificationTitle: 'Foreground Service is running',
-        notificationText: 'Tap to return to the app',
+        notificationText: 'Service will stop in ${runtime.inSeconds} seconds',
         notificationIcon: null,
         notificationButtons: [
-          const NotificationButton(id: 'btn_hello', text: 'hello'),
+          const NotificationButton(id: 'addTime', text: 'Add 10s'),
+          const NotificationButton(id: 'stop', text: 'Stop now'),
         ],
         notificationInitialRoute: '/',
         callback: startCallback,
@@ -141,5 +154,12 @@ class ForegroundService {
 
     refreshStatus();
     return result;
+  }
+
+  static void sendSignalToAddExtraTime([int seconds = 10]) {
+    FlutterForegroundTask.sendDataToTask({
+      'action': 'addTime',
+      'seconds': seconds,
+    });
   }
 }
